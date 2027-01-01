@@ -1,0 +1,20 @@
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
+RUN apk add --no-cache curl git
+ENV GOMAXPROCS=2
+WORKDIR /src/mc
+RUN curl -fsSL --retry 3 https://codeload.github.com/minio/mc/tar.gz/refs/tags/RELEASE.2025-08-13T08-35-41Z -o /tmp/mc.tgz && \
+    echo "29db22500374169a43951c7cef09daf19e7291ea5ba00ac10f321371b0a35b32  /tmp/mc.tgz" | sha256sum -c - && \
+    tar -xzf /tmp/mc.tgz --strip-components=1 && \
+    CGO_ENABLED=0 go build -tags kqueue -trimpath -ldflags="-s -w" -o /out/mc .
+WORKDIR /src/minio
+RUN curl -fsSL --retry 3 https://codeload.github.com/minio/minio/tar.gz/refs/tags/RELEASE.2025-10-15T17-29-55Z -o /tmp/minio.tgz && \
+    echo "be6d0bd3696c3a13a35f02d3a0280b64319c67918b4501c5c3d87f96d000085c  /tmp/minio.tgz" | sha256sum -c - && \
+    tar -xzf /tmp/minio.tgz --strip-components=1 && \
+    CGO_ENABLED=0 go build -tags kqueue -trimpath -ldflags="-s -w" -o /out/minio .
+
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+RUN apk add --no-cache ca-certificates
+COPY --from=builder /out/mc /out/minio /usr/bin/
+EXPOSE 9000 9001
+ENTRYPOINT ["minio"]
+CMD ["server", "/data"]

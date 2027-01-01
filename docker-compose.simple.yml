@@ -5,5 +5,8 @@ services:
     ports:
       - 9000:9000
       - 9001:9001
-    image: minio/minio:RELEASE.2024-08-03T04-33-23Z
+    build:
+      context: .
+      dockerfile: Dockerfile.minio
+    image: local/minio-community:2025-10-15
     command: server /data --console-address ":9001"

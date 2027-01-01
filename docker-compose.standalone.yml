@@ -3,6 +3,9 @@ name: minio
 services:
   minio:
     container_name: ${SERVICE_NAME}
+    build:
+      context: .
+      dockerfile: Dockerfile.minio
     image: ${DOCKER_IMAGE}
     ports:
       - 9000:${API_PORT}
@@ -32,7 +35,7 @@ services:
         # refs:
         # - https://min.io/docs/minio/linux/reference/minio-mc/mc-ready.html
         # - https://github.com/minio/minio/issues/18389
-        test: ["CMD", "mc", "ready", "local"]
+        test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:${API_PORT}/minio/health/ready"]
         interval: 3s
         timeout: 10s
         retries: 12
